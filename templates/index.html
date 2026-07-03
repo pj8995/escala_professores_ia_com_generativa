@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Escala de Professores e Turmas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div>
+      <div class="brand-eyebrow">Dimensionamento &middot; Python + Tela + CSV</div>
+      <h1>Escala de Professores e Turmas</h1>
+    </div>
+    <nav class="tabs">
+      <button id="tab-btn-cadastro" onclick="mudarView('cadastro')">Cadastro</button>
+      <button id="tab-btn-escala" onclick="mudarView('escala')">Escala</button>
+      <button id="tab-btn-ia" onclick="mudarView('ia')">✦ IA</button>
+    </nav>
+  </header>
+
+  <div id="banner-carregado" class="banner" style="display:none;">
+    Escala carregada do arquivo <code>dados/escala.csv</code>, salva anteriormente pelo backend.
+    <button class="banner-close" onclick="document.getElementById('banner-carregado').style.display='none'">&times;</button>
+  </div>
+
+  <!-- ===================== CADASTRO ===================== -->
+  <section id="view-cadastro" class="view">
+
+    <div class="card">
+      <h2>Configuração da semana</h2>
+      <p class="hint">Salvo automaticamente em <code>dados/config.csv</code> ao alterar.</p>
+      <div class="config-row">
+        <div class="field-block">
+          <span class="title">Dias da semana</span>
+          <div class="chip-toggle" id="dias-toggle"></div>
+        </div>
+        <div class="field-block">
+          <span class="title">Aulas por dia</span>
+          <div class="num-input">
+            <input type="number" id="input-slots" min="1" max="10" value="5" onchange="salvarConfig()">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Professores</h2>
+        <p class="hint">Salvo em <code>dados/professores.csv</code>.</p>
+        <form id="form-professor" onsubmit="adicionarProfessor(event)">
+          <label>Nome</label>
+          <input type="text" id="prof-nome" required placeholder="Ex: Ana Souza">
+          <label>Disciplinas (separe por vírgula)</label>
+          <input type="text" id="prof-disciplinas" required placeholder="Ex: Matemática, Geografia">
+          <label>Carga horária máxima (aulas/semana)</label>
+          <input type="number" id="prof-carga" min="1" value="20" required>
+          <label>Dias disponíveis</label>
+          <div class="chip-toggle" id="prof-dias-toggle" style="margin-bottom:14px;"></div>
+          <button type="submit" class="btn-primary">Adicionar professor</button>
+        </form>
+        <div style="height:14px;"></div>
+        <ul class="list-items" id="lista-professores"></ul>
+      </div>
+
+      <div class="card">
+        <h2>Turmas</h2>
+        <p class="hint">Salvo em <code>dados/turmas.csv</code>.</p>
+        <form id="form-turma" onsubmit="adicionarTurma(event)">
+          <label>Nome da turma</label>
+          <input type="text" id="turma-nome" required placeholder="Ex: 6º Ano A">
+          <span class="title" style="display:block; margin:6px 0 8px;">Disciplinas da turma</span>
+          <div id="turma-disc-rows"></div>
+          <button type="button" class="btn-add-row" onclick="addDiscRow()">+ adicionar disciplina</button>
+          <br>
+          <button type="submit" class="btn-primary">Adicionar turma</button>
+        </form>
+        <div style="height:14px;"></div>
+        <ul class="list-items" id="lista-turmas"></ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Gerar escala</h2>
+      <p class="hint">Roda o algoritmo em Python (backtracking) e grava o resultado em <code>dados/escala.csv</code>.</p>
+      <div class="generate-bar">
+        <button class="btn-primary" onclick="gerarEscalaUI()">Gerar escala</button>
+        <span class="status" id="status-geracao"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== ESCALA ===================== -->
+  <section id="view-escala" class="view">
+    <div id="escala-vazia" class="empty-state">
+      Nenhuma escala salva ainda. Vá em <b>Cadastro</b> e clique em "Gerar escala".
+    </div>
+
+    <div id="escala-conteudo" style="display:none;">
+      <div class="resumo-bar" id="resumo-bar"></div>
+
+      <div class="escala-header">
+        <div class="sub-tabs">
+          <button id="sub-turma" class="active" onclick="mudarModoEscala('turma')">Por turma</button>
+          <button id="sub-prof" onclick="mudarModoEscala('professor')">Por professor</button>
+        </div>
+        <select id="select-entidade" onchange="renderGrade()"></select>
+        <div style="flex:1;"></div>
+        <button class="btn-secondary" id="btn-editar" onclick="alternarEdicao()">Editar escala</button>
+        <a class="btn-secondary" href="/download/escala" style="text-decoration:none;">Baixar CSV</a>
+      </div>
+
+      <div id="edicao-bar" class="edicao-bar" style="display:none;">
+        <span>Modo de edição: altere disciplina/professor em cada aula da turma selecionada.</span>
+        <button class="btn-primary" onclick="salvarEdicao()">Salvar edição</button>
+        <button class="btn-secondary" onclick="cancelarEdicao()">Cancelar</button>
+      </div>
+
+      <div class="timetable-wrap">
+        <table class="timetable" id="tabela-escala"></table>
+      </div>
+
+      <div id="avisos-container"></div>
+      <div id="pend-container"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===================== IA GENERATIVA ===================== -->
+<section id="view-ia" class="view">
+
+  <div class="ia-grid">
+
+    <!-- AÇÕES RÁPIDAS -->
+    <div class="card ia-acoes">
+      <h2>✦ Assistente de IA</h2>
+      <p class="hint">Powered by Claude (Anthropic). A IA lê os dados atuais do sistema ao ser acionada.</p>
+
+      <div class="ia-btn-group">
+        <button class="btn-ia" onclick="iaAnalisar()">
+          <span class="ia-icon">🔍</span>
+          <div>
+            <strong>Analisar Escala</strong>
+            <small>Diagnóstico geral com pontos de atenção e sugestões</small>
+          </div>
+        </button>
+        <button class="btn-ia" onclick="iaExplicarPendencias()">
+          <span class="ia-icon">⚠️</span>
+          <div>
+            <strong>Explicar Pendências</strong>
+            <small>Por que as aulas não foram alocadas e como resolver</small>
+          </div>
+        </button>
+        <button class="btn-ia" onclick="iaRelatorio()">
+          <span class="ia-icon">📋</span>
+          <div>
+            <strong>Gerar Relatório</strong>
+            <small>Relatório executivo completo para a direção escolar</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Sugerir professor para pendência específica -->
+      <div class="ia-suggest-form" id="ia-suggest-form" style="display:none;">
+        <h3>Sugerir perfil de professor</h3>
+        <div class="ia-suggest-row">
+          <select id="ia-pend-select">
+            <option value="">Selecione uma pendência...</option>
+          </select>
+          <button class="btn-primary" onclick="iaSugerirProfessor()">Sugerir</button>
+        </div>
+      </div>
+
+      <div id="ia-resultado" class="ia-resultado" style="display:none;">
+        <div class="ia-resultado-header">
+          <span id="ia-resultado-titulo"></span>
+          <button class="ia-copy-btn" onclick="copiarResultado()" title="Copiar">⎘ Copiar</button>
+        </div>
+        <div id="ia-resultado-corpo"></div>
+      </div>
+
+      <div id="ia-loading" class="ia-loading" style="display:none;">
+        <div class="ia-spinner"></div>
+        <span>Consultando IA…</span>
+      </div>
+    </div>
+
+    <!-- CHAT -->
+    <div class="card ia-chat-card">
+      <h2>💬 Chat com a IA</h2>
+      <p class="hint">Faça perguntas livres sobre a escala, professores ou turmas.</p>
+
+      <div id="ia-chat-msgs" class="ia-chat-msgs">
+        <div class="ia-msg ia-msg-bot">
+          <div class="ia-msg-bubble">
+            Olá! Sou o assistente de IA do sistema de escala. Posso responder perguntas como:<br><br>
+            • <em>"Qual professor tem mais folga na carga horária?"</em><br>
+            • <em>"A turma 7º Ano A tem todas as aulas cobertas?"</em><br>
+            • <em>"O que posso fazer para resolver as pendências?"</em><br><br>
+            Como posso ajudar?
+          </div>
+        </div>
+      </div>
+
+      <div class="ia-chat-input-row">
+        <input type="text" id="ia-chat-input" placeholder="Digite sua pergunta…"
+               onkeydown="if(event.key==='Enter') iaChat()">
+        <button class="btn-primary" onclick="iaChat()">Enviar</button>
+        <button class="btn-secondary" onclick="iaLimparChat()" title="Limpar conversa">↺</button>
+      </div>
+    </div>
+
+  </div>
+
+</section>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
