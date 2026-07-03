@@ -1,0 +1,113 @@
+╔══════════════════════════════════════════════════════════════════════════════╗
+║                  DEPLOY RÁPIDO - ESCALA IA PARA RENDER.COM                    ║
+╚══════════════════════════════════════════════════════════════════════════════╝
+
+⏱️  TEMPO ESTIMADO: 10 minutos
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 1️⃣ : CRIAR CONTA GITHUB (se não tiver)
+───────────────────────────────────────────
+1. Acesse https://github.com/signup
+2. Crie sua conta (grátis)
+3. Confirme o email
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 2️⃣ : CRIAR REPOSITÓRIO GITHUB
+────────────────────────────────────
+1. Acesse https://github.com/new
+2. Nome: escala-ia-com-generativa
+3. Selecione: Public (para Render conseguir acessar)
+4. Clique "Create repository"
+5. COPIE a URL que aparece (https://github.com/seu_usuario/escala-ia...)
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 3️⃣ : ENVIAR CÓDIGO PARA GITHUB
+──────────────────────────────────────
+Abra o PowerShell nesta pasta e execute:
+
+  git init
+  git add .
+  git commit -m "Initial commit: escala de professores"
+  git branch -M main
+  git remote add origin COLA_A_URL_AQUI
+  git push -u origin main
+
+(substitua COLA_A_URL_AQUI pela URL copiada no Passo 2)
+
+Deverá aparecer: "Branch 'main' set up to track..."
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 4️⃣ : CRIAR CONTA NO RENDER
+─────────────────────────────────
+1. Acesse https://render.com/register
+2. Clique "Continue with GitHub"
+3. Autorize o Render a acessar seu GitHub
+4. Confirme email
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 5️⃣ : CRIAR WEB SERVICE NO RENDER
+────────────────────────────────────────
+1. Acesse https://render.com/dashboard
+2. Clique em "+ New" (botão verde)
+3. Selecione "Web Service"
+4. Clique "Connect a repository"
+5. Procure por "escala-ia-com-generativa" e clique "Connect"
+6. Preencha os campos:
+
+   Name: escala-ia
+   Region: São Paulo (ou outra perto)
+   Branch: main
+   Build Command: pip install -r requirements.txt
+   Start Command: gunicorn app:app
+
+7. Clique "Create Web Service"
+
+═══════════════════════════════════════════════════════════════════════════════
+
+PASSO 6️⃣ : AGUARDAR E ACESSAR (2-5 minutos)
+──────────────────────────────────────────────
+✓ Observe o log até aparecer "started successfully"
+✓ A URL será: https://escala-ia.onrender.com
+
+Pronto! Seu app está ONLINE! 🎉
+
+═══════════════════════════════════════════════════════════════════════════════
+
+⚠️ IMPORTANTE: DADOS NOS ARQUIVOS CSV
+
+No Render, arquivos CSV são APAGADOS quando o serviço reinicia.
+
+Para MANTER os dados persistidos:
+  → Use um banco de dados (PostgreSQL grátis no Render)
+  → Ou pague por Render Disk (US$7/mês)
+
+Por enquanto, você pode testar sem problemas!
+
+═══════════════════════════════════════════════════════════════════════════════
+
+🔧 SE DER ERRO NO RENDER
+
+Verifique os logs:
+  1. Acesse seu serviço no Render
+  2. Clique em "Logs"
+  3. Procure por mensagens em vermelho
+  4. Leia GUIA_RENDER.md para soluções
+
+═══════════════════════════════════════════════════════════════════════════════
+
+✅ CHECKLIST FINAL
+
+☐ GitHub repository criado
+☐ Código enviado para GitHub
+☐ Conta Render criada
+☐ Web Service no Render configurado
+☐ App online em render.com
+
+═══════════════════════════════════════════════════════════════════════════════
+
+Dúvidas? Leia o arquivo GUIA_RENDER.md (mais detalhado)
